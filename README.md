@@ -28,6 +28,18 @@ InterviewBuddy is an AI-powered mock interview platform that helps students and 
 
 ---
 
+## Screenshots
+
+### Homepage
+
+[![InterviewBuddy homepage with a preview of a Python interview question](docs/screenshots/homepage.png)](https://interviewbuddy-y8uk.onrender.com/)
+
+### Sample interview report
+
+[![Sample interview report showing the overall score, strengths, and next steps](docs/screenshots/sample-report.png)](https://interviewbuddy-y8uk.onrender.com/demo/report)
+
+---
+
 ## 🚀 Getting Started
 
 ### Prerequisites
