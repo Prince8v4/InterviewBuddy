@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="description" content="Live AI mock interview room with real-time question prompts, voice input transcription, and timed response submission.">
+
+    <title>Interview — InterviewBuddy</title>
+
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}?v=3">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='images/logo_badge.png') }}?v=3">
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/interview_room.css') }}"
+    >
+
+    <style>
+
+        /* =====================================================
+           PAGE TRANSITION LOADING
+        ====================================================== */
+
+        .page-loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .page-loading.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e5e7eb;
+            border-top-color: #111;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* =====================================================
+           AI EVALUATION LOADING
+        ====================================================== */
+
+        .evaluation-loading {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-top: 20px;
+            padding: 16px 18px;
+            border: 1px solid rgba(100, 100, 100, 0.15);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.75);
+        }
+
+        .evaluation-loading.active {
+            display: flex;
+        }
+
+        .evaluation-spinner {
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(0, 0, 0, 0.12);
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: evaluationSpin 0.8s linear infinite;
+        }
+
+        @keyframes evaluationSpin {
+
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+
+        }
+
+        .evaluation-loading-text {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .form-error {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #fff1f1;
+            color: #b42318;
+            font-size: 14px;
+        }
+
+        .recording-active {
+            opacity: 0.8;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<!-- Page Loading Animation -->
+<div class="page-loading" id="pageLoading">
+    <div class="loading-spinner"></div>
+</div>
+
+<div class="interview-app">
+
+
+    <!-- =====================================================
+         TOP BAR
+    ====================================================== -->
+
+    <header class="interview-header">
+
+        <a
+            href="/dashboard"
+            class="brand"
+        >
+
+            <img src="{{ url_for('static', filename='images/logo_badge.png') }}?v=3" alt="InterviewBuddy Logo" class="brand-logo-img">
+
+            <span>
+                InterviewBuddy
+            </span>
+
+        </a>
+
+
+        <div class="interview-meta">
+
+            <span class="role-name">
+                {{ interview.role }}
+            </span>
+
+            <span class="divider"></span>
+
+            <span>
+                {{ interview.interview_type }} Interview
+            </span>
+
+        </div>
+
+
+        <a
+            href="/dashboard"
+            class="exit-btn"
+            id="exitInterview"
+        >
+            Save & exit
+        </a>
+
+    </header>
+
+
+    <!-- =====================================================
+         PROGRESS
+    ====================================================== -->
+
+    <div class="progress-area">
+
+        <div class="progress-info">
+
+            <span>
+                QUESTION {{ question_number }}
+                OF {{ total_questions }}
+            </span>
+
+            <span>
+                {{ interview.difficulty }}
+            </span>
+
+        </div>
+
+
+        <div class="progress-track">
+
+            <div
+                class="progress-bar"
+                data-progress="{{ question_number }}"
+                data-total="{{ total_questions }}"
+            ></div>
+
+        </div>
+
+    </div>
+
+    <p class="save-explanation">Your submitted answers are saved. Your current answer is saved as you type; you can resume this interview from the dashboard. Scores and feedback appear only after the final question.</p>
+
+
+    <!-- =====================================================
+         MAIN INTERVIEW AREA
+    ====================================================== -->
+
+    <main class="interview-container">
+
+
+        <!-- QUESTION LABEL -->
+
+        <div class="question-label">
+            INTERVIEW QUESTION
+        </div>
+
+
+        <!-- QUESTION -->
+
+        <h1 class="question">
+            {{ question.question }}
+        </h1>
+
+
+        <!-- QUESTION TYPE -->
+
+        <div class="question-type">
+
+            <span>
+                {{ question.type }}
+            </span>
+
+            <span>
+                {{ question.difficulty }}
+            </span>
+
+        </div>
+
+
+        <!-- =================================================
+             ANSWER FORM
+        ================================================== -->
+
+        <form
+            method="POST"
+            action="/interview"
+            class="answer-form"
+            id="answerForm"
+        >
+            <input type="hidden" name="draft_id" value="{{ session['interview_draft_id'] }}">
+            <input type="hidden" name="question_number" value="{{ question_number }}">
+
+            <!-- ANSWER HEADER -->
+
+            <div class="answer-header">
+
+                <label for="answer">
+                    Your answer
+                </label>
+
+                <span>
+                    Be clear and specific
+                </span>
+
+            </div>
+
+
+            <!-- TEXT ANSWER -->
+
+            <textarea
+                id="answer"
+                name="answer"
+                placeholder="Type your answer here..."
+                required
+                autofocus
+            >{{ interview.pending_answer|default('') }}</textarea>
+            <p id="saveStatus" class="save-status" role="status" aria-live="polite">{{ 'Draft restored' if interview.pending_answer else 'Ready to save' }}</p>
+
+
+            {% if error %}
+
+                <div class="form-error">
+                    {{ error }}
+                </div>
+
+            {% endif %}
+
+
+            <!-- =================================================
+                 ANSWER ACTIONS
+            ================================================== -->
+
+            <div class="answer-actions">
+
+
+                <!-- RECORD BUTTON -->
+
+                <button
+                    type="button"
+                    class="record-btn"
+                    id="recordBtn"
+                >
+
+                    <span class="record-icon">
+                        ●
+                    </span>
+
+                    <span id="recordText">
+                        Record Answer
+                    </span>
+
+                </button>
+
+
+                <!-- NEXT BUTTON -->
+
+                <button
+                    type="submit"
+                    class="next-btn"
+                    id="nextBtn"
+                >
+
+                    <span id="nextButtonText">
+
+                        {% if question_number == total_questions %}
+
+                            Finish Interview
+
+                        {% else %}
+
+                            Next Question
+
+                        {% endif %}
+
+                    </span>
+
+                    <span>
+                        →
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
+
+        <!-- =================================================
+             AI EVALUATION LOADING
+        ================================================== -->
+
+        <div
+            class="evaluation-loading"
+            id="evaluationLoading"
+        >
+
+            <div class="evaluation-spinner"></div>
+
+            <div class="evaluation-loading-text">
+                InterviewBuddy AI is evaluating your answer...
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             RECORDING STATUS
+        ================================================== -->
+
+        <div
+            class="recording-status"
+            id="recordingStatus"
+            style="display: none;"
+        >
+
+            <span class="recording-dot"></span>
+
+            <span id="recordingStatusText">
+                Recording 00:00
+            </span>
+
+        </div>
+
+
+        <!-- =================================================
+             AUDIO PLAYER
+        ================================================== -->
+
+        <div
+            class="audio-preview"
+            id="audioPreview"
+            style="display: none;"
+        >
+
+            <span>
+                Your recording
+            </span>
+
+            <audio
+                id="audioPlayer"
+                controls
+                preload="metadata"
+            ></audio>
+
+        </div>
+
+
+        <!-- =================================================
+             AI TIP
+        ================================================== -->
+
+        <div class="ai-tip">
+
+            <div class="tip-icon">
+                ✦
+            </div>
+
+            <div>
+
+                <strong>
+                    Interview tip
+                </strong>
+
+                <p>
+                    Explain your approach clearly and use
+                    examples when possible.
+                </p>
+
+            </div>
+
+        </div>
+
+
+    </main>
+
+</div>
+
+
+<!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+
+<script>
+
+
+// ============================================================
+// PAGE LOADING ANIMATION
+// ============================================================
+
+const pageLoading = document.getElementById("pageLoading");
+
+// Show loading on page navigation
+window.addEventListener("load", function() {
+    setTimeout(function() {
+        if (pageLoading) {
+            pageLoading.classList.remove("active");
+        }
+    }, 300);
+});
+
+// ============================================================
+// PROGRESS BAR
+// ============================================================
+
+const progressBar =
+    document.querySelector(".progress-bar");
+
+
+if (progressBar) {
+
+    const current =
+        Number(
+            progressBar.dataset.progress
+        );
+
+    const total =
+        Number(
+            progressBar.dataset.total
+        );
+
+    if (total > 0) {
+
+        const percentage =
+            (current / total) * 100;
+
+        progressBar.style.width =
+            `${percentage}%`;
+
+    }
+
+}
+
+
+// ============================================================
+// ELEMENTS
+// ============================================================
+
+const recordBtn =
+    document.getElementById(
+        "recordBtn"
+    );
+
+const recordText =
+    document.getElementById(
+        "recordText"
+    );
+
+const recordingStatus =
+    document.getElementById(
+        "recordingStatus"
+    );
+
+const recordingStatusText =
+    document.getElementById(
+        "recordingStatusText"
+    );
+
+const audioPreview =
+    document.getElementById(
+        "audioPreview"
+    );
+
+const audioPlayer =
+    document.getElementById(
+        "audioPlayer"
+    );
+
+const answerTextarea =
+    document.getElementById(
+        "answer"
+    );
+
+const answerForm =
+    document.getElementById(
+        "answerForm"
+    );
+
+const saveStatus = document.getElementById("saveStatus");
+const exitInterview = document.getElementById("exitInterview");
+let saveTimer;
+let submittingAnswer = false;
+let editVersion = 0;
+let savedVersion = 0;
+let saveQueue = Promise.resolve(true);
+const savePayload = () => ({
+    draft_id: answerForm.elements.draft_id.value,
+    question_number: Number(answerForm.elements.question_number.value),
+    answer: answerTextarea.value
+});
+function saveAnswerDraft() {
+    saveQueue = saveQueue.then(async () => {
+        if (submittingAnswer) return true;
+        const version = editVersion;
+        const payload = savePayload();
+        saveStatus.textContent = "Saving draft…";
+        try {
+            const response = await fetch("/interview/autosave", {
+                method: "POST", credentials: "same-origin",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error("Save failed");
+            savedVersion = version;
+            saveStatus.textContent = savedVersion === editVersion ? "Draft saved" : "Unsaved changes";
+            return true;
+        } catch (error) {
+            saveStatus.textContent = "Could not save draft. Keep this page open and try again.";
+            return false;
+        }
+    });
+    return saveQueue;
+}
+answerTextarea.addEventListener("input", () => {
+    editVersion += 1;
+    saveStatus.textContent = "Unsaved changes";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveAnswerDraft, 700);
+});
+answerTextarea.addEventListener("blur", () => { clearTimeout(saveTimer); saveAnswerDraft(); });
+exitInterview.addEventListener("click", async event => {
+    event.preventDefault();
+    clearTimeout(saveTimer);
+    if (await saveAnswerDraft()) window.location.assign(exitInterview.href);
+});
+window.addEventListener("pagehide", () => {
+    if (!submittingAnswer && savedVersion !== editVersion && navigator.sendBeacon) {
+        navigator.sendBeacon("/interview/autosave", new Blob([JSON.stringify(savePayload())], {type:"application/json"}));
+    }
+});
+
+const nextBtn =
+    document.getElementById(
+        "nextBtn"
+    );
+
+const nextButtonText =
+    document.getElementById(
+        "nextButtonText"
+    );
+
+const evaluationLoading =
+    document.getElementById(
+        "evaluationLoading"
+    );
+
+
+// ============================================================
+// SPEECH RECOGNITION
+// ============================================================
+
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+let recognition = null;
+
+let recognitionRunning = false;
+
+let baseTextBeforeRecord = "";
+
+
+if (SpeechRecognition) {
+
+    recognition =
+        new SpeechRecognition();
+
+    recognition.continuous = true;
+
+    recognition.interimResults = true;
+
+    recognition.lang = "en-US";
+
+
+    recognition.onstart = function () {
+
+        recognitionRunning = true;
+
+    };
+
+
+    recognition.onresult =
+        function (event) {
+
+            let finalText = "";
+
+            let interimText = "";
+
+
+            for (
+                let i = 0;
+                i < event.results.length;
+                i++
+            ) {
+
+                const transcript =
+                    event.results[i][0].transcript;
+
+
+                if (
+                    event.results[i].isFinal
+                ) {
+
+                    finalText +=
+                        transcript + " ";
+
+                } else {
+
+                    interimText +=
+                        transcript;
+
+                }
+
+            }
+
+
+            const spokenText =
+                (
+                    finalText +
+                    interimText
+                ).trim();
+
+
+            if (
+                spokenText &&
+                answerTextarea
+            ) {
+
+                const prefix =
+                    baseTextBeforeRecord
+                        ? baseTextBeforeRecord + "\n\n"
+                        : "";
+
+
+                answerTextarea.value =
+                    prefix + spokenText;
+                answerTextarea.dispatchEvent(new Event("input"));
+
+            }
+
+        };
+
+
+    recognition.onerror =
+        function (event) {
+
+            console.warn(
+                "Speech recognition:",
+                event.error
+            );
+
+        };
+
+
+    recognition.onend =
+        function () {
+
+            recognitionRunning = false;
+
+        };
+
+}
+
+
+// ============================================================
+// AUDIO RECORDER
+// ============================================================
+
+let mediaRecorder = null;
+
+let audioChunks = [];
+
+let audioStream = null;
+
+let recording = false;
+
+let recordingSeconds = 0;
+
+let recordingTimer = null;
+
+
+// ============================================================
+// FORMAT TIME
+// ============================================================
+
+function formatTime(seconds) {
+
+    const minutes =
+        Math.floor(
+            seconds / 60
+        )
+        .toString()
+        .padStart(2, "0");
+
+
+    const remainingSeconds =
+        (
+            seconds % 60
+        )
+        .toString()
+        .padStart(2, "0");
+
+
+    return `${minutes}:${remainingSeconds}`;
+
+}
+
+
+// ============================================================
+// START RECORDING
+// ============================================================
+
+async function startRecording() {
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Audio recording is not supported in this browser or environment (HTTPS/localhost required).");
+        return;
+    }
+
+    try {
+
+        audioStream =
+            await navigator.mediaDevices.getUserMedia({
+                audio: true
+            });
+
+
+        audioChunks = [];
+
+
+        mediaRecorder =
+            new MediaRecorder(
+                audioStream
+            );
+
+
+        mediaRecorder.ondataavailable =
+            function (event) {
+
+                if (event.data.size > 0) {
+
+                    audioChunks.push(
+                        event.data
+                    );
+
+                }
+
+            };
+
+
+        mediaRecorder.onstop =
+            function () {
+
+                const audioBlob =
+                    new Blob(
+                        audioChunks,
+                        {
+                            type: "audio/webm"
+                        }
+                    );
+
+
+                const audioUrl =
+                    URL.createObjectURL(
+                        audioBlob
+                    );
+
+
+                if (audioPlayer) {
+
+                    audioPlayer.src =
+                        audioUrl;
+
+                    audioPreview.style.display =
+                        "flex";
+
+                }
+
+            };
+
+
+        mediaRecorder.start();
+
+        recording = true;
+
+        recordingSeconds = 0;
+
+
+        recordBtn.classList.add(
+            "recording-active"
+        );
+
+
+        recordText.textContent =
+            "Stop Recording";
+
+
+        recordingStatus.style.display =
+            "flex";
+
+
+        recordingStatusText.textContent =
+            "Recording 00:00";
+
+
+        recordingTimer =
+            setInterval(
+                function () {
+
+                    recordingSeconds++;
+
+                    recordingStatusText.textContent =
+                        `Recording ${formatTime(recordingSeconds)}`;
+
+                },
+                1000
+            );
+
+
+        // Start speech recognition
+        if (recognition) {
+
+            baseTextBeforeRecord =
+                answerTextarea.value.trim();
+
+            try {
+
+                recognition.start();
+
+            } catch (error) {
+
+                console.warn(
+                    "Speech recognition start:",
+                    error
+                );
+
+            }
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Microphone error:",
+            error
+        );
+
+        alert(
+            "Microphone permission is required for recording."
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// STOP RECORDING
+// ============================================================
+
+function stopRecording() {
+
+    if (!recording) {
+        return;
+    }
+
+
+    recording = false;
+
+
+    if (mediaRecorder) {
+
+        if (
+            mediaRecorder.state !==
+            "inactive"
+        ) {
+
+            mediaRecorder.stop();
+
+        }
+
+    }
+
+
+    if (audioStream) {
+
+        audioStream
+            .getTracks()
+            .forEach(
+                function (track) {
+
+                    track.stop();
+
+                }
+            );
+
+    }
+
+
+    if (recognition && recognitionRunning) {
+
+        try {
+
+            recognition.stop();
+
+        } catch (error) {
+
+            console.warn(
+                "Speech recognition stop:",
+                error
+            );
+
+        }
+
+    }
+
+
+    clearInterval(
+        recordingTimer
+    );
+
+
+    recordBtn.classList.remove(
+        "recording-active"
+    );
+
+
+    recordText.textContent =
+        "Record Answer";
+
+
+    recordingStatus.style.display =
+        "none";
+
+}
+
+
+// ============================================================
+// RECORD BUTTON
+// ============================================================
+
+if (recordBtn) {
+
+    recordBtn.addEventListener(
+        "click",
+        function () {
+
+            if (recording) {
+
+                stopRecording();
+
+            } else {
+
+                startRecording();
+
+            }
+
+        }
+    );
+
+}
+
+
+// ============================================================
+// FORM SUBMIT
+// ============================================================
+
+if (answerForm) {
+
+    answerForm.addEventListener(
+        "submit",
+        function (event) {
+
+            const answer =
+                answerTextarea.value.trim();
+
+
+            if (!answer) {
+
+                event.preventDefault();
+
+                alert(
+                    "Please provide an answer before continuing."
+                );
+
+                answerTextarea.focus();
+
+                return;
+
+            }
+
+            submittingAnswer = true;
+            clearTimeout(saveTimer);
+
+
+            // Stop recording
+            if (recording) {
+
+                stopRecording();
+
+            }
+
+
+            // Disable button
+            if (nextBtn) {
+
+                nextBtn.disabled = true;
+
+            }
+
+
+            // Change button text
+            if (nextButtonText) {
+
+                nextButtonText.textContent =
+                    "Evaluating...";
+
+            }
+
+
+            // Show AI evaluation loader
+            if (evaluationLoading) {
+
+                evaluationLoading.classList.add(
+                    "active"
+                );
+
+            }
+
+        }
+    );
+
+}
+
+
+// ============================================================
+// PAGE CLEANUP
+// ============================================================
+
+window.addEventListener(
+    "beforeunload",
+    function () {
+
+        if (recording) {
+
+            stopRecording();
+
+        }
+
+    }
+);
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Customize your AI mock interview by selecting target job roles, technical skills, experience level, interview style, and question difficulty.">
+
+    <title>Interview Setup — InterviewBuddy</title>
+
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}?v=3">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='images/logo_badge.png') }}?v=3">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/interview_setup.css') }}">
+</head>
+
+<body>
+
+<div class="setup-page">
+
+    <!-- HEADER -->
+
+    <header class="setup-header">
+
+        <a href="/dashboard" class="brand">
+            <img src="{{ url_for('static', filename='images/logo_badge.png') }}?v=3" alt="InterviewBuddy Logo" class="brand-logo-img">
+            <span>InterviewBuddy</span>
+        </a>
+
+        <div class="progress-info">
+            <span>INTERVIEW SETUP</span>
+            <strong>Step 1 of 1</strong>
+        </div>
+
+        <a href="/dashboard" class="close-btn" aria-label="Return to dashboard">
+            ✕
+        </a>
+
+    </header>
+
+
+    <!-- MAIN -->
+
+    <main class="setup-container">
+
+        <div class="setup-intro">
+
+            <span class="eyebrow">
+                AI INTERVIEW PREPARATION
+            </span>
+
+            <h1>
+                Configure your interview.
+            </h1>
+
+            <p>
+                Tell us what you're preparing for and we'll
+                create a personalized interview experience.
+            </p>
+
+        </div>
+
+        {% if error %}
+        <div class="setup-error" role="alert">
+            <div class="setup-error-icon">⚠️</div>
+            <div class="setup-error-content">
+                <strong>Requirement Error</strong>
+                <span>{{ error }}</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="/interview/setup"
+              class="setup-form" id="setupForm">
+
+
+            <!-- JOB ROLE -->
+
+            <section class="setup-section">
+
+                <div class="section-number">
+                    01
+                </div>
+
+                <div class="section-content">
+
+                    <label>
+                        What role are you preparing for?
+                    </label>
+
+                    <p class="section-description">
+                        Choose the role you're targeting.
+                    </p>
+
+                    <div class="role-grid">
+
+                        <label class="role-option">
+                            <input
+                                type="radio"
+                                name="role"
+                                value="Software Developer"
+                                {{ 'checked' if not form_data or form_data.get('role') == 'Software Developer' else '' }}
+                                required
+                            >
+
+                            <span class="role-card">
+                                <strong>Software Developer</strong>
+                                <small>General development</small>
+                            </span>
+                        </label>
+
+
+                        <label class="role-option">
+                            <input
+                                type="radio"
+                                name="role"
+                                value="Frontend Developer"
+                                {{ 'checked' if form_data and form_data.get('role') == 'Frontend Developer' else '' }}
+                            >
+
+                            <span class="role-card">
+                                <strong>Frontend Developer</strong>
+                                <small>Web & UI development</small>
+                            </span>
+                        </label>
+
+
+                        <label class="role-option">
+                            <input
+                                type="radio"
+                                name="role"
+                                value="Backend Developer"
+                                {{ 'checked' if form_data and form_data.get('role') == 'Backend Developer' else '' }}
+                            >
+
+                            <span class="role-card">
+                                <strong>Backend Developer</strong>
+                                <small>APIs & server systems</small>
+                            </span>
+                        </label>
+
+
+                        <label class="role-option">
+                            <input
+                                type="radio"
+                                name="role"
+                                value="Data Analyst"
+                                {{ 'checked' if form_data and form_data.get('role') == 'Data Analyst' else '' }}
+                            >
+
+                            <span class="role-card">
+                                <strong>Data Analyst</strong>
+                                <small>Data & analytics</small>
+                            </span>
+                        </label>
+
+                    </div>
+
+
+                    <div class="custom-role">
+
+                        <label for="custom_role">
+                            Or enter another role
+                        </label>
+
+                        <input
+                            type="text"
+                            id="custom_role"
+                            name="custom_role"
+                            value="{{ form_data.get('custom_role', '') if form_data else '' }}"
+                            placeholder="e.g. AI Engineer, Fullstack Dev"
+                        >
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- SKILLS -->
+
+            <section class="setup-section">
+
+                <div class="section-number">
+                    02
+                </div>
+
+                <div class="section-content">
+
+                    <label>
+                        What coding / technical skills should we focus on?
+                    </label>
+
+                    <p class="section-description">
+                        Add the programming languages, frameworks, databases, or tech tools you want
+                        to practice.
+                    </p>
+
+                    <input
+                        type="text"
+                        name="skills"
+                        id="skillsInput"
+                        class="full-input"
+                        placeholder="e.g. Python, Flask, SQL, APIs, Docker, React"
+                        value="{{ form_data.get('skills', '') if form_data else '' }}"
+                        required
+                    >
+
+                    <div class="suggestions" id="skillSuggestions">
+                        <button type="button" class="skill-tag" data-skill="Python">Python</button>
+                        <button type="button" class="skill-tag" data-skill="JavaScript">JavaScript</button>
+                        <button type="button" class="skill-tag" data-skill="React">React</button>
+                        <button type="button" class="skill-tag" data-skill="SQL">SQL</button>
+                        <button type="button" class="skill-tag" data-skill="Flask">Flask</button>
+                        <button type="button" class="skill-tag" data-skill="Node.js">Node.js</button>
+                        <button type="button" class="skill-tag" data-skill="Java">Java</button>
+                        <button type="button" class="skill-tag" data-skill="C++">C++</button>
+                        <button type="button" class="skill-tag" data-skill="Docker">Docker</button>
+                        <button type="button" class="skill-tag" data-skill="Data Structures">Data Structures</button>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- EXPERIENCE -->
+
+            <section class="setup-section">
+
+                <div class="section-number">
+                    03
+                </div>
+
+                <div class="section-content">
+
+                    <label>
+                        What's your experience level?
+                    </label>
+
+                    <div class="option-row">
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="experience"
+                                value="Fresher"
+                                {{ 'checked' if not form_data or form_data.get('experience') == 'Fresher' else '' }}
+                                required
+                            >
+
+                            <span>
+                                <strong>Fresher</strong>
+                                <small>0–1 years</small>
+                            </span>
+                        </label>
+
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="experience"
+                                value="Junior"
+                                {{ 'checked' if form_data and form_data.get('experience') == 'Junior' else '' }}
+                            >
+
+                            <span>
+                                <strong>Junior</strong>
+                                <small>1–3 years</small>
+                            </span>
+                        </label>
+
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="experience"
+                                value="Mid Level"
+                                {{ 'checked' if form_data and form_data.get('experience') == 'Mid Level' else '' }}
+                            >
+
+                            <span>
+                                <strong>Mid Level</strong>
+                                <small>3–5 years</small>
+                            </span>
+                        </label>
+
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="experience"
+                                value="Senior"
+                                {{ 'checked' if form_data and form_data.get('experience') == 'Senior' else '' }}
+                            >
+
+                            <span>
+                                <strong>Senior</strong>
+                                <small>5+ years</small>
+                            </span>
+                        </label>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- INTERVIEW TYPE -->
+
+            <section class="setup-section">
+
+                <div class="section-number">
+                    04
+                </div>
+
+                <div class="section-content">
+
+                    <label>
+                        What type of interview?
+                    </label>
+
+                    <div class="option-row">
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="interview_type"
+                                value="Technical"
+                                {{ 'checked' if not form_data or form_data.get('interview_type') == 'Technical' else '' }}
+                                required
+                            >
+
+                            <span>
+                                <strong>Technical</strong>
+                                <small>Technical knowledge</small>
+                            </span>
+                        </label>
+
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="interview_type"
+                                value="Behavioral"
+                                {{ 'checked' if form_data and form_data.get('interview_type') == 'Behavioral' else '' }}
+                            >
+
+                            <span>
+                                <strong>Behavioral</strong>
+                                <small>Communication & situations</small>
+                            </span>
+                        </label>
+
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="interview_type"
+                                value="Situational"
+                                {{ 'checked' if form_data and form_data.get('interview_type') == 'Situational' else '' }}
+                            >
+                            <span>
+                                <strong>Situational</strong>
+                                <small>Real-world decisions</small>
+                            </span>
+                        </label>
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="interview_type"
+                                value="Mixed"
+                                {{ 'checked' if form_data and form_data.get('interview_type') == 'Mixed' else '' }}
+                            >
+
+                            <span title="60% Technical questions, 20% Behavioral, 20% Situational scenarios">
+                                <strong>Mixed</strong>
+                                <small>Technical + behavioral</small>
+                            </span>
+                        </label>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- DIFFICULTY -->
+
+            <section class="setup-section">
+
+                <div class="section-number">
+                    05
+                </div>
+
+                <div class="section-content">
+
+                    <label>
+                        Choose difficulty
+                    </label>
+
+                    <div class="difficulty-row">
+
+                        <label class="difficulty-option">
+                            <input
+                                type="radio"
+                                name="difficulty"
+                                value="Easy"
+                                {{ 'checked' if form_data and form_data.get('difficulty') == 'Easy' else '' }}
+                                required
+                            >
+
+                            <span>
+                                <strong>Easy</strong>
+                                <small>Fundamentals</small>
+                            </span>
+                        </label>
+
+
+                        <label class="difficulty-option">
+                            <input
+                                type="radio"
+                                name="difficulty"
+                                value="Medium"
+                                {{ 'checked' if not form_data or form_data.get('difficulty') == 'Medium' else '' }}
+                            >
+
+                            <span>
+                                <strong>Medium</strong>
+                                <small>Interview level</small>
+                            </span>
+                        </label>
+
+
+                        <label class="difficulty-option">
+                            <input
+                                type="radio"
+                                name="difficulty"
+                                value="Hard"
+                                {{ 'checked' if form_data and form_data.get('difficulty') == 'Hard' else '' }}
+                            >
+
+                            <span>
+                                <strong>Hard</strong>
+                                <small>Advanced</small>
+                            </span>
+                        </label>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- NUMBER OF QUESTIONS -->
+            <!-- [NOTE FOR BEGINNERS / STUDENTS]:
+                 Section 06 lets the user choose how long their interview should be.
+                 They can choose a quick preset (10, 15, 25 questions) or type their own custom number! -->
+
+            <section class="setup-section">
+
+                <div class="section-number">
+                    06
+                </div>
+
+                <div class="section-content">
+
+                    <label>
+                        How many questions would you like?
+                    </label>
+
+                    <p class="section-description">
+                        Select a standard practice round or enter your own custom count (5 to 30).
+                    </p>
+
+                    <div class="option-row">
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="num_questions"
+                                value="10"
+                                {{ 'checked' if not form_data or form_data.get('num_questions') == '10' else '' }}
+                            >
+
+                            <span>
+                                <strong>10 Questions</strong>
+                                <small>Standard Mock (~20 mins)</small>
+                            </span>
+                        </label>
+
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="num_questions"
+                                value="15"
+                                {{ 'checked' if form_data and form_data.get('num_questions') == '15' else '' }}
+                            >
+
+                            <span>
+                                <strong>15 Questions</strong>
+                                <small>In-Depth Round (~35 mins)</small>
+                            </span>
+                        </label>
+
+
+                        <label class="choice-option">
+                            <input
+                                type="radio"
+                                name="num_questions"
+                                value="25"
+                                {{ 'checked' if form_data and form_data.get('num_questions') == '25' else '' }}
+                            >
+
+                            <span>
+                                <strong>25 Questions</strong>
+                                <small>Comprehensive (~50 mins)</small>
+                            </span>
+                        </label>
+
+                    </div>
+
+                    <!-- CUSTOM QUESTION COUNT INPUT -->
+                    <div class="custom-role" style="margin-top: 16px;">
+
+                        <label for="custom_num_questions">
+                            Or enter a custom number of questions
+                        </label>
+
+                        <input
+                            type="number"
+                            id="custom_num_questions"
+                            name="custom_num_questions"
+                            min="5"
+                            max="30"
+                            placeholder="e.g. 12 (min 5, max 30 questions)"
+                            value="{{ form_data.get('custom_num_questions', '') if form_data else '' }}"
+                        >
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ACTION -->
+
+            <div class="setup-actions">
+
+                <a href="/dashboard" class="back-btn">
+                    ← Back
+                </a>
+
+                <button
+                    type="submit"
+                    class="generate-btn"
+                    id="submitBtn"
+                >
+                    Generate Interview
+                    <span>→</span>
+                </button>
+
+            </div>
+
+        </form>
+
+    </main>
+
+</div>
+
+<script>
+    // Clickable skill suggestion pills
+    const skillsInput = document.getElementById('skillsInput');
+    const skillTags = document.querySelectorAll('.skill-tag');
+
+    skillTags.forEach(tag => {
+        tag.addEventListener('click', () => {
+            const skill = tag.getAttribute('data-skill');
+            const currentVal = skillsInput.value.trim();
+            if (!currentVal) {
+                skillsInput.value = skill;
+            } else {
+                const existing = currentVal.split(',').map(s => s.trim().toLowerCase());
+                if (!existing.includes(skill.toLowerCase())) {
+                    skillsInput.value = currentVal + ', ' + skill;
+                }
+            }
+            skillsInput.focus();
+        });
+    });
+
+    // Sync custom question count input with preset radios
+    const customNumInput = document.getElementById('custom_num_questions');
+    const numRadios = document.querySelectorAll('input[name="num_questions"]');
+
+    if (customNumInput) {
+        customNumInput.addEventListener('input', () => {
+            if (customNumInput.value.trim()) {
+                numRadios.forEach(radio => radio.checked = false);
+            }
+        });
+    }
+
+    numRadios.forEach(radio => {
+        radio.addEventListener('change', () => {
+            if (radio.checked && customNumInput) {
+                customNumInput.value = '';
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

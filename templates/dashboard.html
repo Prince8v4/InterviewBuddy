@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="View your interview performance metrics, track progress over time, and launch new AI mock interview sessions on your InterviewBuddy dashboard.">
+
+    <title>Dashboard — InterviewBuddy</title>
+
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}?v=3">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='images/logo_badge.png') }}?v=3">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+
+        <aside class="sidebar">
+
+            <div class="brand">
+                <img src="{{ url_for('static', filename='images/logo_badge.png') }}?v=3" alt="InterviewBuddy Logo" class="brand-logo-img">
+                <span>InterviewBuddy</span>
+            </div>
+
+            <nav class="sidebar-nav">
+
+                <a href="/dashboard"
+                    class="nav-item {{ 'active' if current_page == 'dashboard' or not current_page else '' }}">
+                    <span>⌂</span>
+                    Dashboard
+                </a>
+
+                <a href="/interview/setup" class="nav-item">
+                    <span>＋</span>
+                    Practice
+                </a>
+
+                <a href="/interviews" class="nav-item {{ 'active' if current_page == 'interviews' else '' }}">
+                    <span>▣</span>
+                    Interviews
+                </a>
+
+                <a href="/performance" class="nav-item {{ 'active' if current_page == 'performance' else '' }}">
+                    <span>◔</span>
+                    Performance
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <a href="/logout" class="logout">
+                    ↪ Logout
+                </a>
+
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN -->
+
+        <main class="main">
+
+            <!-- TOP BAR -->
+
+            <header class="topbar">
+
+                <div>
+                    <span class="page-label">{{ current_page|upper }}</span>
+                </div>
+
+                <div class="user-area">
+
+                    <div class="user-avatar">
+                        {{ session["user_name"][0]|upper }}
+                    </div>
+
+                    <div class="user-info">
+                        <strong>{{ session["user_name"] }}</strong>
+                        <span>Candidate</span>
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- CONTENT -->
+
+            <section class="content">
+
+                <div class="welcome">
+
+                    <div>
+                        <p class="eyebrow">WELCOME BACK 👋</p>
+
+                        <h1>
+                            Ready for your next interview?
+                        </h1>
+
+                        <p class="subtitle">
+                            Practice with personalized AI-generated
+                            interview questions and improve your performance.
+                        </p>
+                    </div>
+
+                    <a href="/interview/setup" class="start-btn">
+                        + Start New Interview
+                    </a>
+
+                </div>
+
+
+                {% if current_page == 'dashboard' and resume_draft %}
+                <section class="next-action" aria-labelledby="resume-title">
+                    <div>
+                        <span class="panel-label">CONTINUE WHERE YOU LEFT OFF</span>
+                        <h2 id="resume-title">{{ resume_draft.data.role }} interview</h2>
+                        <p>Question {{ resume_draft.data.current_question + 1 }} of {{ resume_draft.data.questions|length }}. Submitted answers and your current draft are saved.</p>
+                    </div>
+                    <a href="/interview" class="start-btn">Resume interview →</a>
+                </section>
+                {% elif current_page == 'dashboard' and stats.focus_skill %}
+                {% set profile = stats.focus_skill.practice_profile %}
+                <section class="next-action" aria-labelledby="focus-title">
+                    <div>
+                        <span class="panel-label">SUGGESTED NEXT PRACTICE</span>
+                        <h2 id="focus-title">Focus on {{ stats.focus_skill.name }}</h2>
+                        <p>This skill has the lowest average among interviews where you selected it. Review the last report, then try another round.</p>
+                    </div>
+                    <a href="{{ url_for('interview_setup', role=profile.role, skills=stats.focus_skill.name, experience=profile.experience, interview_type=profile.interview_type, difficulty=profile.difficulty, num_questions=10) }}" class="start-btn">Practice {{ stats.focus_skill.name }} →</a>
+                </section>
+                {% endif %}
+
+                {% if current_page == 'dashboard' and stats.recent_scores|length >= 2 %}
+                {% set latest_score = stats.recent_scores[-1].score %}
+                {% set previous_score = stats.recent_scores[-2].score %}
+                <p class="score-comparison" aria-label="Change since previous interview">Latest interview: <strong>{{ latest_score }}/100</strong> · {{ '+' if latest_score - previous_score > 0 else '' }}{{ latest_score - previous_score }} points since the previous interview</p>
+                {% endif %}
+
+
+                <!-- STATS -->
+
+                <div class="stats-grid">
+
+                    <div class="stat">
+
+                        <span class="stat-label">
+                            Interviews
+                        </span>
+
+                        <strong>{{ stats.total_interviews if stats else 0 }}</strong>
+
+                        <span class="stat-description">
+                            Completed
+                        </span>
+
+                    </div>
+
+
+                    <div class="stat">
+
+                        <span class="stat-label">
+                            Active Roles
+                        </span>
+
+                        <strong>{{ stats.active_roles }}</strong>
+
+                        <span class="stat-description">
+                            Practiced
+                        </span>
+
+                    </div>
+
+
+                    <div class="stat">
+
+                        <span class="stat-label">
+                            Questions Answered
+                        </span>
+
+                        <strong>{{ stats.questions_answered }}</strong>
+
+                        <span class="stat-description">
+                            Across completed interviews
+                        </span>
+
+                    </div>
+
+
+                    <div class="stat">
+
+                        <span class="stat-label">
+                            Average Score
+                        </span>
+
+                        <strong>{{ stats.average_score }}/100</strong>
+
+                        <span class="stat-description">
+                            Across evaluated answers
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- MAIN GRID -->
+
+                <div class="dashboard-grid">
+
+                    <!-- PERFORMANCE -->
+
+                    <div class="panel performance-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+                                <span class="panel-label">
+                                    PERFORMANCE
+                                </span>
+
+                                <h2>Your progress</h2>
+                            </div>
+
+                            <span class="empty-badge">
+                                {{ 'Active' if stats and stats.total_interviews > 0 else 'New' }}
+                            </span>
+
+                        </div>
+
+                        {% if stats.skill_progress %}
+                        <p class="progress-note">Each skill uses the score from interviews where you selected it.</p>
+                        <div class="skill-progress-list">
+                            {% for skill in stats.skill_progress %}
+                            <div class="skill-progress-item">
+                                <div class="skill-progress-heading">
+                                    <strong>{{ skill.name }}</strong>
+                                    <span>{{ skill.average }}/100</span>
+                                </div>
+                                <div class="skill-progress-track" role="img" aria-label="{{ skill.name }} average score {{ skill.average }} out of 100">
+                                    <span style="width: {{ skill.average }}%"></span>
+                                </div>
+                                <small>{{ skill.sessions }} {{ 'interview' if skill.sessions == 1 else 'interviews' }}{% if skill.change is not none %} · Latest change {{ '+' if skill.change > 0 else '' }}{{ skill.change }} points{% endif %}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-performance">
+
+                            <div class="empty-icon">
+                                ◔
+                            </div>
+
+                            <h3>
+                                Your performance will appear here
+                            </h3>
+
+                            <p>
+                                Complete your first interview to start
+                                tracking your performance.
+                            </p>
+
+                            <a href="/interview/setup" class="small-btn">
+                                Start Practice
+                            </a>
+
+                        </div>
+                        {% endif %}
+
+                    </div>
+
+
+                    <!-- RECENT INTERVIEWS -->
+
+                    <div class="panel">
+
+                        <div class="panel-header">
+
+                            <div>
+                                <span class="panel-label">
+                                    HISTORY
+                                </span>
+
+                                <h2>{{ 'All interviews' if current_page == 'interviews' else 'Recent interviews' }}</h2>
+                            </div>
+
+                            <a href="{{ '/interview/setup' if current_page == 'interviews' else '/interviews' }}" class="view-link">
+                                {{ '+ New →' if current_page == 'interviews' else 'View all →' }}
+                            </a>
+
+                        </div>
+
+                        {% set history_items = stats.all_interviews if current_page == 'interviews' else stats.recent_interviews %}
+                        {% if history_items %}
+                        <div class="history-list">
+                            {% for item in history_items %}
+                            <div class="history-item">
+                                <div class="history-meta">
+                                    <span class="history-role">{{ item.role }}</span>
+                                    <span class="history-sub">{{ item.skills }} • {{ item.experience }} • {{
+                                        item.difficulty }}</span>
+                                </div>
+                                <span class="history-tag">{{ item.interview_type }}</span>
+                                <a href="/interviews/{{ item.id }}" class="history-report-link">View report</a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-history">
+
+                            <div class="history-icon">
+                                ▣
+                            </div>
+
+                            <p>
+                                No interviews completed yet.
+                            </p>
+
+                        </div>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+                {% if stats.recent_scores %}
+                <section class="panel trend-panel" aria-labelledby="score-trend-title">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-label">PROGRESS</span>
+                            <h2 id="score-trend-title">Interview scores</h2>
+                        </div>
+                    </div>
+                    <ol class="score-trend">
+                        {% for session_score in stats.recent_scores %}
+                        <li>
+                            <a href="/interviews/{{ session_score.id }}" class="score-trend-label">
+                                <span>{{ session_score.role }}</span>
+                                <small>{{ session_score.completed_at[:10] }}</small>
+                            </a>
+                            <div class="score-trend-track" role="img" aria-label="{{ session_score.role }} score {{ session_score.score }} out of 100">
+                                <span style="width: {{ session_score.score }}%"></span>
+                            </div>
+                            <strong>{{ session_score.score }}/100</strong>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                </section>
+                {% endif %}
+
+                <div class="improvement">
+                    <div class="improvement-content">
+                        <span class="ai-label">PROJECT DEMO</span>
+                        <h2>See a completed interview report</h2>
+                        <p>Open a sample with technical, behavioral, and situational answers.</p>
+                    </div>
+                    <a href="/demo/report" class="outline-btn">View Sample Report →</a>
+                </div>
+
+
+                <!-- IMPROVEMENT -->
+
+                {% if not stats.total_interviews %}
+                <div class="improvement">
+
+                    <div class="improvement-content">
+
+                        <span class="ai-label">
+                            ✦ AI PREPARATION
+                        </span>
+
+                        <h2>
+                            Your personalized interview journey starts here.
+                        </h2>
+
+                        <p>
+                            Choose your role, skills and difficulty.
+                            InterviewBuddy will generate questions
+                            specifically for your preparation.
+                        </p>
+
+                    </div>
+
+                    <a href="/interview/setup" class="outline-btn">
+                        Create Interview →
+                    </a>
+
+                </div>
+                {% endif %}
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>

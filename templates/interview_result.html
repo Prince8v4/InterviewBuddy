@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="description" content="AI evaluation of your interview answer with score and feedback.">
+    <title>Answer Evaluation - InterviewBuddy</title>
+
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon.png') }}?v=3">
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}?v=3">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='images/logo_badge.png') }}?v=3">
+
+    <style>
+
+        /* =====================================================
+           BASE
+        ====================================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+
+            margin: 0;
+
+            font-family:
+                Inter,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+
+            background: #f7f8fa;
+
+            color: #171717;
+        }
+
+
+        .page {
+
+            min-height: 100vh;
+
+            padding: 32px 20px 60px;
+        }
+
+
+        .container {
+
+            max-width: 900px;
+
+            margin: 0 auto;
+        }
+
+
+        /* =====================================================
+           HEADER
+        ====================================================== */
+
+        .topbar {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            margin-bottom: 30px;
+        }
+
+
+        .brand {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+            text-decoration: none;
+
+            color: #111;
+        }
+
+        .brand-logo-img {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+
+        .brand-icon {
+
+            width: 42px;
+
+            height: 42px;
+
+            border-radius: 12px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-weight: 800;
+
+            background: #111;
+
+            color: white;
+        }
+
+
+        .brand-name {
+
+            font-size: 18px;
+
+            font-weight: 750;
+        }
+
+
+        .dashboard-btn {
+
+            text-decoration: none;
+
+            color: #111;
+
+            border: 1px solid #ddd;
+
+            background: white;
+
+            padding: 10px 16px;
+
+            border-radius: 10px;
+
+            font-size: 14px;
+
+            font-weight: 650;
+        }
+
+
+        /* =====================================================
+           PROGRESS
+        ====================================================== */
+
+        .progress-header {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            margin-bottom: 24px;
+        }
+
+        .progress-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .progress-info span {
+            font-size: 14px;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .progress-bar-container {
+            flex: 1;
+            max-width: 400px;
+            height: 6px;
+            background: #e5e5e5;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: #111;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+
+        /* =====================================================
+           QUESTION CARD
+        ====================================================== */
+
+        .question-card {
+
+            background: white;
+
+            border: 1px solid #e5e5e5;
+
+            border-radius: 18px;
+
+            padding: 24px;
+
+            margin-bottom: 24px;
+        }
+
+
+        .question-header {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 12px;
+
+            margin-bottom: 14px;
+        }
+
+
+        .question-number {
+
+            font-size: 12px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.06em;
+
+            color: #475569;
+        }
+
+
+        .question-type {
+
+            padding: 5px 9px;
+
+            border-radius: 999px;
+
+            background: #e2e8f0;
+
+            color: #0f172a;
+
+            font-size: 11px;
+
+            font-weight: 700;
+        }
+
+
+        .question-text {
+
+            margin: 0 0 20px;
+
+            font-size: 19px;
+
+            font-weight: 720;
+
+            line-height: 1.5;
+        }
+
+
+        /* =====================================================
+           ANSWER
+        ====================================================== */
+
+        .answer-section {
+
+            margin-bottom: 20px;
+        }
+
+
+        .section-label {
+
+            font-size: 12px;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.06em;
+
+            color: #334155;
+
+            font-weight: 800;
+
+            margin-bottom: 8px;
+        }
+
+
+        .answer-box {
+
+            padding: 16px;
+
+            border-radius: 12px;
+
+            background: #f8f9fa;
+
+            color: #333;
+
+            line-height: 1.65;
+
+            white-space: pre-wrap;
+        }
+
+
+        .empty-answer {
+
+            color: #475569;
+
+            font-style: italic;
+        }
+
+
+        /* =====================================================
+           SCORE DISPLAY
+        ====================================================== */
+
+        .score-display {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 20px;
+
+            padding: 20px;
+
+            background: #f8f8f8;
+
+            border-radius: 14px;
+
+            margin-bottom: 24px;
+        }
+
+        .score-circle-small {
+
+            width: 80px;
+
+            height: 80px;
+
+            min-width: 80px;
+
+            border-radius: 50%;
+
+            display: flex;
+
+            flex-direction: column;
+
+            align-items: center;
+
+            justify-content: center;
+
+            background: #111;
+
+            color: white;
+        }
+
+        .score-number-small {
+
+            font-size: 24px;
+
+            line-height: 1;
+
+            font-weight: 800;
+        }
+
+        .score-label-small {
+
+            margin-top: 3px;
+
+            font-size: 10px;
+
+            opacity: 0.95;
+        }
+
+        .score-details {
+
+            flex: 1;
+        }
+
+        .rating-badge {
+
+            display: inline-flex;
+
+            padding: 8px 14px;
+
+            border-radius: 999px;
+
+            font-size: 13px;
+
+            font-weight: 750;
+
+            margin-bottom: 8px;
+        }
+
+        .rating-excellent { background: #dcfce7; color: #166534; }
+        .rating-very-good { background: #dbeafe; color: #1e40af; }
+        .rating-good { background: #fef9c3; color: #854d0e; }
+        .rating-average { background: #ffedd5; color: #9a3412; }
+        .rating-needs-improvement { background: #fee2e2; color: #991b1b; }
+        .rating-poor { background: #fecaca; color: #7f1d1d; }
+        .rating-not-evaluated { background: #f1f1f1; color: #374151; }
+
+        .score-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .score-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+
+        /* =====================================================
+           FEEDBACK
+        ====================================================== */
+
+        .feedback-section {
+
+            margin-bottom: 24px;
+        }
+
+        .feedback-box {
+
+            padding: 16px;
+
+            border-radius: 12px;
+
+            background: #f1f7ff;
+
+            border: 1px solid #dcecff;
+
+            line-height: 1.65;
+
+            color: #3d4a5a;
+        }
+
+        .feedback-box strong {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+
+        /* =====================================================
+           EVALUATION GRID
+        ====================================================== */
+
+        .evaluation-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, 1fr);
+
+            gap: 14px;
+
+            margin-bottom: 24px;
+        }
+
+
+        .evaluation-box {
+
+            padding: 16px;
+
+            border-radius: 13px;
+
+            background: #f8f8f8;
+        }
+
+
+        .evaluation-box h4 {
+
+            margin: 0 0 10px;
+
+            font-size: 14px;
+        }
+
+
+        .evaluation-box ul {
+
+            margin: 0;
+
+            padding-left: 18px;
+        }
+
+
+        .evaluation-box li {
+
+            margin-bottom: 7px;
+
+            color: #555;
+
+            line-height: 1.45;
+
+            font-size: 14px;
+        }
+
+
+        /* =====================================================
+           ACTIONS
+        ====================================================== */
+
+        .actions {
+
+            display: flex;
+
+            justify-content: center;
+
+            gap: 12px;
+
+            margin-top: 32px;
+        }
+
+
+        .action-btn {
+
+            text-decoration: none;
+
+            padding: 14px 28px;
+
+            border-radius: 11px;
+
+            font-size: 15px;
+
+            font-weight: 700;
+
+            border: none;
+
+            cursor: pointer;
+        }
+
+
+        .primary-btn {
+
+            background: #111;
+
+            color: white;
+        }
+
+        .primary-btn:hover {
+            background: #333;
+        }
+
+
+        .secondary-btn {
+
+            background: white;
+
+            color: #111;
+
+            border: 1px solid #ddd;
+        }
+
+        .secondary-btn:hover {
+            background: #f8f8f8;
+        }
+
+
+        /* =====================================================
+           RESPONSIVE
+        ====================================================== */
+
+        @media (max-width: 700px) {
+
+            .evaluation-grid {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+            .score-display {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .score-circle-small {
+                width: 70px;
+                height: 70px;
+                min-width: 70px;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            .action-btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="page">
+
+<header class="topbar container" role="banner">
+
+    <a
+        href="/dashboard"
+        class="brand"
+    >
+
+        <img src="{{ url_for('static', filename='images/logo_badge.png') }}?v=3" alt="InterviewBuddy Logo" class="brand-logo-img">
+
+        <span class="brand-name">
+            InterviewBuddy
+        </span>
+
+    </a>
+
+
+    <a
+        href="/dashboard"
+        class="dashboard-btn"
+    >
+        Dashboard
+    </a>
+
+</header>
+
+<main class="container" id="main-content" role="main">
+
+
+    <!-- =====================================================
+         PROGRESS HEADER
+    ====================================================== -->
+
+    <div class="progress-header">
+
+        <div class="progress-info">
+            <span>QUESTION {{ question_number }} OF {{ total_questions }}</span>
+            <span>{{ interview.difficulty }}</span>
+        </div>
+
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" style="width: {{ (question_number / total_questions) * 100 }}%"></div>
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         QUESTION & YOUR ANSWER
+    ====================================================== -->
+
+    <article class="question-card">
+
+
+        <!-- QUESTION HEADER -->
+
+        <div class="question-header">
+
+            <span class="question-number">
+                QUESTION {{ question_number }}
+            </span>
+
+            <span class="question-type">
+
+                {{ answer.type or "Interview" }}
+
+            </span>
+
+        </div>
+
+
+        <!-- QUESTION -->
+
+        <h3 class="question-text">
+            {{ answer.question }}
+        </h3>
+
+
+        <!-- CANDIDATE ANSWER -->
+
+        <div class="answer-section">
+
+            <div class="section-label">
+                Your Answer
+            </div>
+
+
+            {% if answer.answer %}
+
+                <div class="answer-box">
+                    {{ answer.answer }}
+                </div>
+
+            {% else %}
+
+                <div class="answer-box empty-answer">
+                    No answer provided.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </article>
+
+
+    <!-- =====================================================
+         AI EVALUATION
+    ====================================================== -->
+
+    {% set evaluation = answer.evaluation %}
+
+    {% if evaluation %}
+
+    <article class="question-card">
+
+
+        <!-- SCORE DISPLAY -->
+
+        <div class="score-display">
+
+            <div class="score-circle-small">
+
+                <div class="score-number-small">
+                    {{ evaluation.score }}
+                </div>
+
+                <div class="score-label-small">
+                    OUT OF 100
+                </div>
+
+            </div>
+
+            <div class="score-details">
+
+                {% set rating_class = evaluation.rating.lower().replace(' ', '-').replace('significant ', '') %}
+                <div class="rating-badge rating-{{ rating_class }}">
+                    {{ evaluation.rating }}
+                </div>
+
+                <div class="score-meta">
+                    <span>Question {{ question_number }} of {{ total_questions }}</span>
+                    <span>{{ answer.type or "Interview" }}</span>
+                    <span>{{ answer.difficulty or interview.difficulty }}</span>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- FEEDBACK -->
+
+        {% if evaluation.feedback %}
+
+        <div class="feedback-section">
+
+            <div class="feedback-box">
+
+                <strong>AI Feedback</strong>
+
+                <p>{{ evaluation.feedback }}</p>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- EVALUATION GRID -->
+
+        <div class="evaluation-grid">
+
+
+            <!-- STRENGTHS -->
+
+            <div class="evaluation-box">
+
+                <h4>
+                    ✓ Strengths
+                </h4>
+
+                {% if evaluation.strengths %}
+
+                    <ul>
+
+                        {% for item in evaluation.strengths %}
+
+                            <li>
+                                {{ item }}
+                            </li>
+
+                        {% endfor %}
+
+                    </ul>
+
+                {% else %}
+
+                    <p>
+                        No specific strengths recorded.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- WEAKNESSES -->
+
+            <div class="evaluation-box">
+
+                <h4>
+                    ⚠ Weaknesses
+                </h4>
+
+                {% if evaluation.weaknesses %}
+
+                    <ul>
+
+                        {% for item in evaluation.weaknesses %}
+
+                            <li>
+                                {{ item }}
+                            </li>
+
+                        {% endfor %}
+
+                    </ul>
+
+                {% else %}
+
+                    <p>
+                        No major weaknesses identified.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- MISSING POINTS -->
+
+            <div class="evaluation-box">
+
+                <h4>
+                    ◇ Missing Points
+                </h4>
+
+                {% if evaluation.missing_points %}
+
+                    <ul>
+
+                        {% for item in evaluation.missing_points %}
+
+                            <li>
+                                {{ item }}
+                            </li>
+
+                        {% endfor %}
+
+                    </ul>
+
+                {% else %}
+
+                    <p>
+                        No important points were missing.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- IMPROVEMENT TIPS -->
+
+            <div class="evaluation-box">
+
+                <h4>
+                    ↑ Improvement Tips
+                </h4>
+
+                {% if evaluation.improvement_tips %}
+
+                    <ul>
+
+                        {% for item in evaluation.improvement_tips %}
+
+                            <li>
+                                {{ item }}
+                            </li>
+
+                        {% endfor %}
+
+                    </ul>
+
+                {% else %}
+
+                    <p>
+                        Keep practicing similar questions.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+        </div>
+
+
+    </article>
+
+    {% else %}
+
+    <div class="question-card" style="text-align: center; padding: 40px; background: #fff8e6; border-color: #ffd6a5;">
+
+        <div style="font-size: 40px; margin-bottom: 16px;">⚠</div>
+        <h3 style="margin: 0 0 12px; color: #805b00;">Evaluation Unavailable</h3>
+        <p style="color: #805b00; margin: 0;">AI evaluation was not available for this answer. You'll see the full report at the end.</p>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- =====================================================
+         ACTIONS
+    ====================================================== -->
+
+    <div class="actions">
+
+        {% if question_number < total_questions %}
+
+        <form method="POST" action="/interview/next">
+            <button type="submit" class="action-btn primary-btn">
+                Continue to Question {{ question_number + 1 }} →
+            </button>
+        </form>
+
+        {% else %}
+
+        <a
+            href="/interview/complete"
+            class="action-btn primary-btn"
+        >
+            View Final Report →
+        </a>
+
+        {% endif %}
+
+
+        <a
+            href="/dashboard"
+            class="action-btn secondary-btn"
+        >
+            Exit Interview
+        </a>
+
+    </div>
+
+
+</main>
+
+</div>
+
+</body>
+
+</html>
