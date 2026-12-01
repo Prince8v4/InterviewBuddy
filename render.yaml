@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: interviewbuddy
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: >-
+      python -c 'from database.database import init_db; init_db()' &&
+      APP_URL="${APP_URL:-$RENDER_EXTERNAL_URL}" exec gunicorn --bind "0.0.0.0:$PORT" --workers 1 --threads 4 --timeout 120 app:app
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.13.15
