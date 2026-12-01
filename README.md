@@ -3,6 +3,8 @@
 **BCA 4th Semester Project**  
 **Technologies Used**: Python, Flask, SQLite, Google Gemini AI, HTML/CSS/JavaScript
 
+**Live demo** · [Try InterviewBuddy](https://interviewbuddy-y8uk.onrender.com/)
+
 ---
 
 ## 🎯 Project Overview
